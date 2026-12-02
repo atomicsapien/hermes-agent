@@ -1045,8 +1045,8 @@ def _merge_disk_cooldown_state(
         # writer that just cooled one model cannot erase another process's cooldown for another.
         from agent.credential_pool_model_cooldowns import merge_model_cooldowns
         # A token change means the caller re-authed this entry and intentionally cleared its status:
-        # never resurrect the old cooldown (credential-wide or per model) onto fresh credentials.
-        mem_access, disk_access = entry.get("access_token") or "", disk_entry.get("access_token") or ""
+        # never resurrect the old cooldown (credential-wide or per model) onto fresh credentials (borrowed rows: fingerprints).
+        mem_access, disk_access = (row.get("access_token") or row.get("secret_fingerprint") or "" for row in (entry, disk_entry))
         reauthed = bool(mem_access and disk_access and mem_access != disk_access)
         merged_cooldowns = None if reauthed else merge_model_cooldowns(disk_entry.get("model_cooldowns"), entry.get("model_cooldowns"))
         merged = {**entry, "model_cooldowns": merged_cooldowns} if merged_cooldowns else entry
